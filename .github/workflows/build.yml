@@ -22,8 +22,18 @@ jobs:
         run: |
           d=$(dirname "$(find work -name settings.gradle.kts | head -1)")
           cd "$d"
-          gradle :app:assembleDebug :app:assembleRelease --stacktrace
-      - uses: actions/upload-artifact@v4
+          gradle :app:assembleDebug --console=plain > "$GITHUB_WORKSPACE/build.log" 2>&1 || {
+            grep -E "^e: |What went wrong" -A3 "$GITHUB_WORKSPACE/build.log" | head -60
+            exit 1
+          }
+      - name: Guardar registro
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: TikTokStickerTransfer-APKs
-          path: work/**/build/outputs/apk/**/*.apk
+          name: build-log
+          path: build.log
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TikTokStickerTransfer-APK
+          path: work/**/build/outputs/apk/debug/*.apk
